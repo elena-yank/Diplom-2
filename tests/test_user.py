@@ -1,0 +1,38 @@
+import data
+import pytest
+import allure
+from generators import generate_user_body
+from methods.user_methods import UsersMethods
+
+class TestCreateUser:
+
+    @allure.title('Успешное создание нового пользователя')
+    @allure.description('Проверяем, что сервер успешно создаёт пользователя: код ответа 200 и {"success": true}.')
+    def test_user_registration_successful(self, generate_user_data):
+        new_user_data = generate_user_data[0]
+        response = UsersMethods.create_user(new_user_data)
+        assert response.status_code == 200
+        assert response.json().get("success") is True
+
+    @allure.title('Ошибка при попытке создать пользователя с уже существующими данными')
+    @allure.description('Создаём двух пользователей с одинаковыми email, паролем и именем и проверяем, что сервер возвращает ошибку.')
+    def test_cannot_create_duplicate_user(self, generate_user_data):
+        first_response = UsersMethods.create_user(generate_user_data[0])
+        second_response = UsersMethods.create_user(generate_user_data[0])
+        assert first_response.status_code == 200
+        assert second_response.status_code == 403
+        assert second_response.json().get("message") == data.Message.DUPLICATE_USER
+
+    @allure.title('Ошибка при создании пользователя без указания обязательных полей')
+    @allure.description(
+        'Отправляем запрос на создание пользователя без одного из обязательных полей и проверяем, что сервер возвращает ошибку с сообщением о недостаточности данных для регистрации.')
+    @pytest.mark.parametrize("missing_field", [
+        ("email"),
+        ("password")
+    ])
+    def test_registration_fails_without_required_fields(self, missing_field):
+        new_user_data = generate_user_body()
+        new_user_data.pop(missing_field)
+        response = UsersMethods.create_user(new_user_data)
+        assert response.status_code == 403
+        assert response.json().get("message") == data.Message.NO_REQUIRED_DATA
