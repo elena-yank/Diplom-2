@@ -1,5 +1,5 @@
-import allure
 import data
+import allure
 from generators import generate_user_body
 from methods.user_methods import UsersMethods
 

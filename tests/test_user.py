@@ -1,5 +1,6 @@
-import allure
 import data
+import pytest
+import allure
 from generators import generate_user_body
 from methods.user_methods import UsersMethods
 
@@ -22,22 +23,16 @@ class TestCreateUser:
         assert second_response.status_code == 403
         assert second_response.json().get("message") == data.Message.DUPLICATE_USER
 
-
-    @allure.title('Ошибка при создании пользователя без указания email')
-    @allure.description('Отправляем запрос на создание пользователя без поля email и проверяем, что сервер возвращает ошибку.')
-    def test_registration_fails_without_email(self):
-        new_user = generate_user_body()
-        new_user.pop("email")
-        response = UsersMethods.create_user(new_user)
-        assert response.status_code == 403
-        assert response.json().get("message") == data.Message.NO_REQUIRED_DATA
-
-    @allure.title('Ошибка при создании пользователя без пароля')
+    @allure.title('Ошибка при создании пользователя без указания обязательных полей')
     @allure.description(
-        'Отправляем запрос на создание пользователя без поля password и проверяем, что сервер возвращает ошибку с сообщением о недостаточности данных для регистрации.')
-    def test_registration_fails_without_password(self):
+        'Отправляем запрос на создание пользователя без одного из обязательных полей и проверяем, что сервер возвращает ошибку с сообщением о недостаточности данных для регистрации.')
+    @pytest.mark.parametrize("missing_field", [
+        ("email"),
+        ("password")
+    ])
+    def test_registration_fails_without_required_fields(self, missing_field):
         new_user_data = generate_user_body()
-        new_user_data.pop("password")
+        new_user_data.pop(missing_field)
         response = UsersMethods.create_user(new_user_data)
         assert response.status_code == 403
         assert response.json().get("message") == data.Message.NO_REQUIRED_DATA
